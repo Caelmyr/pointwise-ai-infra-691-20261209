@@ -1,0 +1,7 @@
+{"op":"measure","specimen":"stack-alpha","press":[[0,55],[1,66],[6,51]],"release":[[0,45],[3,49],[6,50]]}
+{"op":"anvil","anvil":"steel-a","specimen":"stack-alpha"}
+{"op":"order","ticket":"cut-alpha","anvils":["steel-a"],"checks":[{"check":"stroke","window":[0,6],"press_max":110,"release_max":2}]}
+{"op":"preview","ticket":"cut-alpha"}
+{"op":"seal","ticket":"cut-alpha"}
+{"op":"receipt","ticket":"cut-alpha"}
+{"op":"inventory"}

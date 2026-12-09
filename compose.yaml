@@ -1,0 +1,7 @@
+services:
+  stack-indent:
+    build: .
+    network_mode: none
+    stdin_open: true
+    volumes:
+      - ./data:/archive
