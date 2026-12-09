@@ -1,7 +1,7 @@
 from collections import Counter
 from fractions import Fraction
 
-from ..curves import Cycle
+from ..curves import Cycle, Window
 from ..protocol import Invalid
 
 
@@ -21,16 +21,31 @@ def report_offset(report):
     return Fraction(setting['offset']) if setting is not None else 0
 
 
+def identity(report, ticket):
+    return {'ticket': ticket, **report['adopted']}
+
+
+def pending_reading(span):
+    return {'press': None, 'release': None, 'signed': None,
+            'support': None, 'complete': False}
+
+
 def archived_area(data, window):
     report = stored_report(data)
+    base = identity(report, data['ticket'])
     archived = data['measurements']
     if archived is not None:
         cycle = Cycle.parse(archived)
         numbers = cycle.calculate(window, report_offset(report)).as_json()
-    else:
-        numbers = dict(report['summary'])
-    status = 'measured' if numbers['complete'] else 'pending'
-    return {'ticket': data['ticket'], **report['adopted'], 'window': window.as_json(), 'status': status, **numbers}
+        status = 'measured' if numbers['complete'] else 'pending'
+        return {**base, 'window': window.as_json(), 'status': status, **numbers}
+    # Legacy summary-only archive: the stored summary window alone is exact.
+    stored_window = Window.parse(report['summary_window'])
+    if stored_window == window:
+        return {**base, 'window': window.as_json(),
+                'status': 'measured' if report['summary']['complete'] else 'pending',
+                **report['summary']}
+    return {**base, 'window': window.as_json(), 'status': 'pending', **pending_reading(window.span)}
 
 
 def compare_reports(older, newer):

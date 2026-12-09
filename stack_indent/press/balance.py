@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from fractions import Fraction
+from math import ceil, floor
 
 from ..curves import fraction
 from ..protocol import Invalid, integer
@@ -37,3 +38,23 @@ class Balance:
 
     def setting(self, tick):
         return {'tick': tick, 'offset': str(tick * self.step)}
+
+    def clamp(self, tick):
+        return max(self.lower, min(self.upper, tick))
+
+    def offset_bounds(self, low, high):
+        """Intersect an inclusive offset interval with the reachable ticks.
+
+        Either side may be ``None`` for an unbounded interval. Returns
+        ``None`` when no reachable tick satisfies the interval.
+        """
+        lowest, highest = self.lower * self.step, self.upper * self.step
+        if high is not None and high < lowest:
+            return None
+        if low is not None and low > highest:
+            return None
+        lo_tick = self.lower if low is None else self.clamp(ceil(low / self.step))
+        hi_tick = self.upper if high is None else self.clamp(floor(high / self.step))
+        if lo_tick > hi_tick:
+            return None
+        return lo_tick, hi_tick

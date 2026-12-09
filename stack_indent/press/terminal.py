@@ -1,5 +1,5 @@
 from ..curves import Cycle, Window
-from ..ledger import archived_area, check_ticket, compare_reports, receipt, report_offset
+from ..ledger import archived_area, check_ticket, compare_reports, receipt
 from ..protocol import Invalid, name
 from .balance import Balance
 from .bulk import audit_windows
@@ -89,26 +89,22 @@ class Press:
         if ticket['publication'] is not None:
             return ticket['publication']
         preference = self.preference(data, ticket)
-        initial = ticket['selected']
-        if initial is not None and preference is None:
-            decision = initial
-            stock = self.database.read_specimen(decision['specimen'])
-        else:
-            candidate = preferred(candidates(self.database, ticket), preference)
-            if candidate is None:
-                return {'ticket': key, 'state': 'open', 'reason': 'no_qualified_specimen'}
-            decision = candidate.preview()
-            stock = {'paths': candidate.paths}
-        cycle = Cycle.parse(stock['paths'])
+        # Always re-evaluate against current measurements and availability:
+        # a previewed anvil may have been taken or the specimen revised.
+        candidate = preferred(list(candidates(self.database, ticket)), preference)
+        if candidate is None:
+            return {'ticket': key, 'state': 'open', 'reason': 'no_qualified_specimen'}
+        decision = candidate.preview()
+        cycle = Cycle.parse(candidate.paths)
         window = cycle.full_window()
         record = {field: decision[field] for field in ('anvil', 'specimen', 'revision')}
         if 'setting' in decision:
             record['setting'] = decision['setting']
         report = {'ticket': key, 'state': 'sealed', 'adopted': record, 'checks': decision['checks'],
                   'summary_window': window.as_json()}
-        report['summary'] = cycle.calculate(window, report_offset(report)).as_json()
+        report['summary'] = cycle.calculate(window, candidate.offset).as_json()
         self.database.move_anvil(record['anvil'], 'sealed')
-        self.database.sign(key, decision, report, None)
+        self.database.sign(key, decision, report, candidate.paths)
         return report
 
     def receipt(self, data):

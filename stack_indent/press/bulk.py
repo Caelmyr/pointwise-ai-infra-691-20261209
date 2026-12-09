@@ -6,17 +6,16 @@ MAX_WINDOWS = 128
 
 
 def audit_windows(ticket, values):
-    stored_report(ticket)
+    publication = stored_report(ticket)
     if not isinstance(values, list) or not 1 <= len(values) <= MAX_WINDOWS:
         raise Invalid('invalid_windows')
     requested = [Window.parse(value) for value in values]
     if len(set(requested)) != len(requested):
         raise Invalid('duplicate_window')
     stored = ticket['measurements']
-    cycle = Cycle.parse(stored) if stored is not None else None
-    if cycle is None:
+    if stored is None:
         return [archived_area(ticket, window) for window in requested]
-    publication = ticket['publication']
+    cycle = Cycle.parse(stored)
     common = {'ticket': ticket['ticket'], **publication['adopted']}
     result = []
     for window in requested:
